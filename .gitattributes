@@ -1,0 +1,11 @@
+# Auto detect text files and perform LF normalization
+* text=auto
+
+# Force LF on shell scripts — Bash on macOS/Linux will not execute a script
+# with CRLF line endings (errors with "/bin/bash^M: bad interpreter").
+*.sh     text eol=lf
+*.bash   text eol=lf
+
+# Force CRLF on Windows batch files so they run under cmd.exe cleanly.
+*.bat    text eol=crlf
+*.cmd    text eol=crlf
