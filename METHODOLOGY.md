@@ -1,4 +1,4 @@
-# PredictBot — Methodology
+# PredictBot - Methodology
 
 This page explains what actually happens when you ask PredictBot a question. If you want to poke holes in the numbers from [`RESULTS.md`](RESULTS.md), start here.
 
@@ -13,7 +13,7 @@ This page explains what actually happens when you ask PredictBot a question. If 
 | Decoding | temperature = 0.0, greedy, seed fixed |
 | Inference speed | ~15 tokens/second for a typical 800-token reasoning response → ~55 seconds per prediction |
 
-The choice of a tiny, locally-runnable model is deliberate. The whole point of the project is that anyone with a 6 GB gaming GPU can run a calibrated forecaster without an API bill. If we wanted 0.15 Brier we would just call GPT-4 — but then the project would be "a wrapper around an API" instead of "a model you can actually own and run."
+The choice of a tiny, locally-runnable model is deliberate. The whole point of the project is that anyone with a 6 GB gaming GPU can run a calibrated forecaster without an API bill. If we wanted 0.15 Brier we would just call GPT-4 - but then the project would be "a wrapper around an API" instead of "a model you can actually own and run."
 
 ## 2. The request pipeline
 
@@ -84,18 +84,18 @@ Everything the model writes in the BASE RATE / KEY FACTS / FOR YES / FOR NO / ES
 
 ## 4. Context fetching
 
-Web context is fetched via the [`ddgs`](https://github.com/deedy5/ddgs) library (a DuckDuckGo search wrapper — no API key required). The question is used as the search query. Up to 5 results are returned, and the (title, snippet, url) for each is inlined into the user prompt in a compact format.
+Web context is fetched via the [`ddgs`](https://github.com/deedy5/ddgs) library (a DuckDuckGo search wrapper - no API key required). The question is used as the search query. Up to 5 results are returned, and the (title, snippet, url) for each is inlined into the user prompt in a compact format.
 
 Failure modes:
 - Rate limiting: DuckDuckGo will throttle aggressive batch runs. The bench harness catches the exception and treats the question as "no context available" rather than crashing.
 - No results: The model still gets the question, just without snippets.
-- Hallucinated citations: The model sometimes claims "according to source [3]" when source [3] said something different. This is a known LLM failure and the reason we show the URLs in the UI — so a human can verify.
+- Hallucinated citations: The model sometimes claims "according to source [3]" when source [3] said something different. This is a known LLM failure and the reason we show the URLs in the UI - so a human can verify.
 
 The `--no-context` flag bypasses the search entirely, turning PredictBot into a pure base-rate + world-knowledge forecaster. On the ForecastBench multi-week eval, no-context Brier is ~0.21 vs context-on at 0.186.
 
 **Deep-context mode (`--deep-context`)** is an optional upgrade that takes the DDG URLs, then uses [Camoufox](https://github.com/daijro/camoufox) (a stealth Firefox fork driven by Playwright) to fetch and extract the full article body for each of the top 3 pages. That replaces 280-char snippets with ~2000 chars of real content per page, at a cost of ~5–10s extra latency and ~300 MB RAM while the browser is alive. The browser is kept alive as a module-level singleton so the launch cost is paid once per session, not per question.
 
-Known limitation: as of Camoufox v135.0.1-beta.24, the shipped `camoufox.exe` has an embedded-manifest bug (it declares `mozglue` as a Side-by-Side assembly dependency without registering one). On most Windows 11 machines this causes `WinError 14001` when Playwright spawns the browser. `context_camoufox.py` detects this, prints a clear diagnostic, and transparently falls back to DDG snippets — so deep-context mode either works or degrades gracefully to fast mode without failing the prediction.
+Known limitation: as of Camoufox v135.0.1-beta.24, the shipped `camoufox.exe` has an embedded-manifest bug (it declares `mozglue` as a Side-by-Side assembly dependency without registering one). On most Windows 11 machines this causes `WinError 14001` when Playwright spawns the browser. `context_camoufox.py` detects this, prints a clear diagnostic, and transparently falls back to DDG snippets - so deep-context mode either works or degrades gracefully to fast mode without failing the prediction.
 
 ## 5. Calibration: the shrinkage trick
 
@@ -107,11 +107,11 @@ The fix is a one-line linear shrinkage:
 p_final = alpha * p_model + (1 - alpha) * prior
 ```
 
-Where `alpha` is how much you trust the model (0 = ignore the model, 1 = trust it fully) and `prior` is what the average question looks like — for ForecastBench, about 0.39 of questions resolve YES.
+Where `alpha` is how much you trust the model (0 = ignore the model, 1 = trust it fully) and `prior` is what the average question looks like - for ForecastBench, about 0.39 of questions resolve YES.
 
-`alpha` and `prior` were fit by grid search with k-fold cross-validation across all four ForecastBench weeks (n=1,662). Global fallback: `(alpha=0.50, prior=0.39)`. Per-source `(alpha, prior)` used when source is known — see [`predictbot/eval/priors.json`](predictbot/eval/priors.json).
+`alpha` and `prior` were fit by grid search with k-fold cross-validation across all four ForecastBench weeks (n=1,662). Global fallback: `(alpha=0.50, prior=0.39)`. Per-source `(alpha, prior)` used when source is known - see [`predictbot/eval/priors.json`](predictbot/eval/priors.json).
 
-The fitting code lives in [`predictbot/eval/fit_priors.py`](predictbot/eval/fit_priors.py). It accepts multiple week JSONs (`--inputs`), concatenates rows, then grid-searches `alpha ∈ {0.0, 0.1, ..., 1.0}` and `prior ∈ {0.05, 0.10, ..., 0.95}` per source, picking the combination that minimizes Brier on training folds. Nothing clever — just CV.
+The fitting code lives in [`predictbot/eval/fit_priors.py`](predictbot/eval/fit_priors.py). It accepts multiple week JSONs (`--inputs`), concatenates rows, then grid-searches `alpha ∈ {0.0, 0.1, ..., 1.0}` and `prior ∈ {0.05, 0.10, ..., 0.95}` per source, picking the combination that minimizes Brier on training folds. Nothing clever - just CV.
 
 ## 6. Leave-one-week-out validation
 
@@ -126,7 +126,7 @@ for held_out_week in [2026-02-15, 2026-03-01, 2026-03-15, 2026-03-29]:
 aggregate over all 1,662 predictions → Brier 0.1856
 ```
 
-Every prediction in the aggregate was scored by a model whose calibration was fit on weeks it had never seen. The per-week Brier stays in a tight [0.16, 0.20] band — a sign that the calibration generalizes rather than memorizes.
+Every prediction in the aggregate was scored by a model whose calibration was fit on weeks it had never seen. The per-week Brier stays in a tight [0.16, 0.20] band - a sign that the calibration generalizes rather than memorizes.
 
 ## 7. Pre-registered prospective run
 
@@ -149,7 +149,7 @@ If the eventual Brier is far worse than the LOOCV estimate of 0.186, that is evi
 ## 8. Known limitations
 
 - **4B parameters is not a lot.** Qwen 3.5 4B cannot match GPT-4 on general knowledge. It punches above its weight because of the shrinkage calibration, not because it is secretly a frontier model.
-- **Time-series numeric questions are hard.** On yfinance / fred / dbnomics, Brier is 0.19 – 0.27. The shrinkage pushes these toward the prior rather than letting the model guess specific numbers, which is the right failure mode — but there is no positive signal here either.
+- **Time-series numeric questions are hard.** On yfinance / fred / dbnomics, Brier is 0.19 – 0.27. The shrinkage pushes these toward the prior rather than letting the model guess specific numbers, which is the right failure mode - but there is no positive signal here either.
 - **DuckDuckGo context quality varies.** Some questions get directly relevant snippets, some get noise. A ~5-snippet budget is a compromise between context window, inference latency, and signal.
 - **English-only.** The model handles other languages technically, but all evaluation and prompt tuning was done on English.
 - **Windows / NVIDIA only (for now).** The `.bat` installers are Windows-specific. A `install.sh` + CPU/Metal fallback is on the roadmap but not implemented.
@@ -158,5 +158,5 @@ If the eventual Brier is far worse than the LOOCV estimate of 0.186, that is evi
 
 - Not a bot that places bets on a prediction market. It is a forecaster that outputs calibrated probabilities. Trading strategy is out of scope.
 - Not a general-purpose LLM chat UI. It only answers yes/no questions with a probability.
-- Not an API wrapper. The whole model runs in-process on your GPU. Disconnect from the internet (after the installer has finished) and it still works — you just lose the web context.
+- Not an API wrapper. The whole model runs in-process on your GPU. Disconnect from the internet (after the installer has finished) and it still works - you just lose the web context.
 - Not a frontier-model competitor. It does not, and will not, beat GPT-4.5 on well-curated benchmarks. It is designed for "good enough to be useful, cheap enough to own."
